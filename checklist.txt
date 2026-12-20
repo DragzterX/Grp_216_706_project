@@ -1,0 +1,550 @@
+================================================================================
+CSE706 MASTER'S PROJECT (GROUP 16) — SHARED PROGRESS TRACKER & CHAT HANDOFF
+Project: Vehicle Detection and Classification System with Parallel Streams
+Workspace: d:\Coding_projects\706_project
+Repo Root: d:\Coding_projects\706_project\Project-706-master
+Updated: 2026-12-19 (Chat #10 — Phase 4 Final Polish: Launchers, Packaging Spec & Demo Notes)
+================================================================================
+
+HOW THIS FILE WORKS (1-CHAT = 1-MESSAGE WORKFLOW)
+- Every new chat reads this file FIRST to resume immediately with minimal tokens.
+- At the END of each chat, the assistant REWRITES this file with:
+  1. Updated HANDOFF NOTE FOR NEXT CHAT (exact state + exact next task).
+  2. Updated step-by-step CHECKLIST ([x] done, [~] in progress, [ ] pending).
+  3. Updated CHANGELOG (files/folders created or modified with full paths).
+  4. Verified test/hardware metrics and any new suggestions/risks.
+- Keep it concise, factual, and self-contained. Do NOT delete completed history
+  summaries until obsolete.
+
+================================================================================
+NOTE TO SELF (HANDOFF FOR CHAT #11 / FINAL SUBMISSION)
+================================================================================
+Hi next chat! Here is the exact state at the end of Chat #10 (PHASE 4 FINAL POLISH COMPLETE!):
+- Phase 4 Final Polish — Windows Launchers, Optional PyInstaller Spec & Demo Notes:
+    * Added `launch_app.bat` (double-click Windows launcher using `.venv`,
+      forwards CLI args, pure ASCII comments so `cmd.exe` runs cleanly with
+      zero warnings).
+    * Added `launch_app.ps1` (PowerShell launcher with `-CheckOnly`, `-Smoke`,
+      `-Video`, `-Model`, `-Duration`, `-Screenshot`, `-Grid`).
+    * Added `packaging/vds_onedir.spec` (optional `--onedir` PyInstaller spec
+      keeping `data/models/` and `data/samples/` OUTSIDE the bundle; PyInstaller
+      is not pre-installed in `.venv` so install on demand if building `.exe`).
+    * Updated `app/infra/paths.py` to detect `sys.frozen` (PyInstaller builds):
+      resolves `PROJECT_ROOT` next to the executable so `data/` stays external,
+      and loads `light.qss` from `sys._MEIPASS` with fallback.
+    * Added `multiprocessing.freeze_support()` to `main.py` for Windows frozen
+      builds.
+    * Updated `README.md` with Launcher & Optional `--onedir` Build instructions.
+    * Added `data/reports/demo_and_defense_notes.md` with 5-minute live demo
+      checklist, desktop screenshot list, verified E1–E6 headline metrics,
+      packaging notes, and known limitations/future work.
+    * Captured offscreen smoke screenshot `data/reports/ui_smoke_main.png`
+      (note: Windows `QT_QPA_PLATFORM=offscreen` lacks system fonts, so grab
+      final report screenshots from a live desktop window during demo prep).
+- Verified at end of Chat #10:
+    * `launch_app.ps1 -CheckOnly`: OK (`.venv`, `main.py`, `data\models`, `data\samples`).
+    * `launch_app.bat --smoke --video data\samples\sample1.mp4 --duration 2`:
+        - PASSED: frames=26, detections=0, state=playing, exit code 0, zero warnings.
+    * `pytest -v --ignore=tests/test_worker.py`:
+        - 53 passed, 2 skipped in 9.56s.
+- Phase 4 — E1–E6 Benchmark Matrix, CSV Export & Matplotlib Figures:
+    * Confirmed `data/samples/` currently holds only synthetic clips
+      (`sample1.mp4`, `sample2.mp4` — 640x360, 25fps, 75 frames). Clearly
+      flagged in `data/reports/benchmarks/benchmark_report.md` so you can
+      re-run in one command once real Bangladeshi traffic clips are added.
+    * Added `BenchmarkRun.config_json` and `BenchmarkRepo.export_csv()` in
+      `app/infra/db/repos.py`.
+    * Added `scripts/plot_benchmarks.py`: standalone SQLite->CSV exporter and
+      matplotlib figure generator (Agg backend) producing PNG charts for E1–E6.
+    * Added `scripts/run_benchmarks.py`: reusable headless E1–E6 runner
+      (`--experiments`, `--video`, `--frames`, `--warmup`, `--db`, `--out-dir`,
+      `--no-db`, `--skip-plots`, `--dry-run`), Windows spawn-safe, with
+      background `nvidia-smi` VRAM polling. Fixed `_ipc_shm_echo` `del buf`
+      cleanup so future runs exit without `BufferError` on close.
+    * Added `tests/test_benchmarks.py` (4 new tests: CSV export & config_json,
+      plot generation, dry-run plan, profiler overhead helper).
+    * Executed full E1–E6 matrix on RTX 3060 (12 GB) + i5-12400F (6C/12T),
+      saving 33 runs to `data/app.db`, exporting
+      `data/reports/benchmarks/benchmark_runs.csv`, generating all 6 PNG charts
+      (`e1_core_scaling.png` .. `e6_overhead.png`), and writing
+      `data/reports/benchmarks/benchmark_report.md`.
+    * Key measured highlights (synthetic `sample1.mp4`, 12 frames):
+        - E1 (CPU core scaling, `Survey_v5.onnx`): 1w `0.79 FPS` ->
+          2w `1.58 FPS` (`2.00x`, 100% eff) -> 4w `2.33 FPS` (`2.94x`) ->
+          6w `3.63 FPS` (`4.60x`, 77% eff).
+        - E2 (CPU multi-stream): 1s iso `0.82` / pooled `1.95`, 2s iso `1.46` /
+          pooled `2.13`, 4s iso `2.52` / pooled `2.07` agg FPS.
+        - E3 (.pt vs .onnx): `Survey_v5` CUDA `.onnx` `29.38` vs `.pt` `27.94`
+          FPS; `Survey_model_4.2.1` CUDA `.pt` `39.49` vs `.onnx` `24.93` FPS.
+        - E4 (Arch, CUDA): `YOLO26x` `.pt` `39.26` (640) / `12.75` (1280) FPS;
+          `RT-DETR-L` `.pt` `30.43` (640) / `10.35` (1280) FPS;
+          `RT-DETR-L` `.onnx` `32.75` (640) FPS; `YOLO26x` `.onnx` `21.64` FPS.
+        - E5 (GPU batching — killer thesis result!):
+          2 streams: Mode C `batched` `36.86 FPS` vs `isolated_gpu` `29.24 FPS`.
+          4 streams: `isolated_gpu` CRASHED with CUDA OOM / allocation failure;
+          Mode C `batched` stayed stable at `39.21 FPS` (`1403 MB` delta VRAM).
+        - E6 (Overhead): warm IPC p95 `SharedMemory` `0.309 ms` vs `Queue`
+          `1.721 ms` (5.6x faster); profiler polling `6.364 ms/iter` ON vs
+          `0.0001 ms/iter` OFF.
+- Verified at end of Chat #9:
+    * pytest -v --ignore=tests/test_worker.py (run from Project-706-master):
+        - 53 passed, 2 skipped in 11.57s (4 new tests in
+          `tests/test_benchmarks.py`).
+    * main.py --smoke --video data\samples\sample1.mp4 --duration 3:
+        - PASSED: frames=38, detections=0, state=playing, exit code 0.
+- Phase 3C baseline (unchanged):
+    * `scripts/align_dataset.py`, `tests/test_align_dataset.py`,
+      `data/reports/dataset_alignment.md` ready; awaiting local download of
+      `sadab-nisa/mawa-all` to run `--dry-run` and held-out eval (3.5/3.6).
+- Phase 3B baseline (unchanged):
+    * Mode C dynamic GPU batched inference server (`batch_server.py`,
+      `BatchedExecutor`, `execution_mode="batched"`, `batch_max_size=8`,
+      `batch_wait_ms=15.0`, UI selector `"Batched GPU (Mode C)"`).
+- Phase 3A baseline (unchanged):
+    * `scripts/check_parity.py`, `data/reports/parity_report.{json,md}`,
+      `tests/test_onnx_parity.py`, RT-DETR `normalized_cxcywh` fix in
+      `onnx_backend.py` (99.8% CUDA / 100% CPU class match, mean IoU ~0.969).
+- Phase 2C baseline (unchanged):
+    * `_IoRateProbe` disk/net MB/s & Mbps tracking, `DISK R / W`, `NET R / S`,
+      `PROFILER` tiles, dual live plots, `Telemetry ON/OFF` toggle.
+- Phase 2B baseline (unchanged):
+    * Fernet credential encryption (`app/infra/security.py`), `SourcesRepo.add_rtsp()`
+      / `get_password_enc()`, `rtsp_dialog.py`, `+ RTSP` UI, RTSP capture with
+      exponential backoff reconnect in `stream_process.py`, `tests/test_rtsp.py`.
+    * Note: item 2.7 (live RTSP server test) still `[ ]` until MediaMTX/FFmpeg
+      or an IP camera is available.
+- Phase 2A baseline (unchanged):
+    * SQLite v3 `detections` table + indices, `DetectionsRepo`, `AsyncDetectionWriter`,
+      CSV/JSON export buttons wired in `DetectionPanel` & `MainWindow`.
+- Phase 1 baseline (unchanged):
+    * Both .pt checkpoints exported to .onnx in data/models/ (Survey_v5.onnx
+      128.58 MB, Survey_model_4.2.1.onnx 222.89 MB), CUDAExecutionProvider works.
+    * Python 3.12.0 | torch 2.8.0+cu126 | ultralytics 8.4.248 | onnx 1.20.0 |
+      onnxruntime-gpu 1.23.2 | PyQt5 5.15.11 | cryptography 46.0.2 | pytest 9.2.0.
+    * Hardware: RTX 3060 (12 GB) + i5-12400F (6C/12T), 15.84 GB RAM.
+
+>>> REMAINING EXTERNAL / OPTIONAL ITEMS BEFORE FINAL DEFENSE <<<
+All code, launchers, parity checks, Mode C GPU batching, benchmark runner/plots,
+and demo notes are complete and verified. Only external-asset items remain:
+1. Place 2–4 real Bangladeshi traffic `.mp4` clips in `data/samples/`, then
+   re-run `scripts/run_benchmarks.py --video data/samples/<real_clip.mp4>` to
+   replace the synthetic `sample1.mp4` baseline metrics.
+2. Capture visible-desktop UI screenshots (1-stream, 4-stream Mode C grid,
+   Profiling Dashboard, RTSP dialog) and embed them + E1–E6 figures into the
+   final CSE706 report & defense slides (`CSE706_Project_Draft_Group16.docx`).
+3. Optional: download `sadab-nisa/mawa-all` to run `scripts/align_dataset.py`
+   and held-out accuracy eval (items 3.5/3.6); test live RTSP auth with
+   MediaMTX/FFmpeg or an IP camera (item 2.7); build `--onedir` `.exe` via
+   `pyinstaller packaging\vds_onedir.spec --noconfirm` if desired.
+
+Recommended chat order going forward:
+- Chat #4: Phase 2B — Authenticated RTSP streams (Fernet encryption using
+           cryptography, Add RTSP dialog in source_panel.py, TCP/UDP transport,
+           reconnect/backoff in StreamRuntime._open_capture) + tests.
+- Chat #5: Phase 2C — Disk I/O & Network I/O profiling in profiling_window.py
+           (psutil.disk_io_counters / net_io_counters deltas + charts/tiles) +
+           fix self._bench_frames / self._bench_repeats shadowing cleanup.
+- Chat #6: Phase 3A — ONNX parity script (scripts/check_parity.py) comparing
+           .pt vs .onnx boxes, IoU overlap, class labels, confidence drift.
+           (IMPORTANT: verify whether Survey_v5.onnx (1,300,6) columns are
+           pixel [x1,y1,x2,y2,score,cls] vs normalized coords!)
+- Chat #7: Phase 3B — Mode C: Nexus-style dynamic GPU batched inference server
+           (avoid N x VRAM duplication across concurrent streams) + switchable
+           in UI/controller + unit test.
+- Chat #8: Phase 3C — Roboflow mawa-all dataset alignment script / 13-class
+           taxonomy mapping & held-out accuracy evaluation notes.
+- Chat #9: Phase 4  — Run E1–E6 benchmark matrix (with real traffic video!),
+           export CSV, generate matplotlib plots for CSE706 report/defense.
+- Chat #10: Phase 4 Final Polish — Windows launcher script/shortcut using .venv
+            (+ optional --onedir PyInstaller .exe, keeping data/models/ and
+            data/samples/ outside the bundle), UI screenshots, smoke/demo
+            checklist, updated report.
+
+================================================================================
+STEP-BY-STEP MASTER CHECKLIST
+================================================================================
+
+PHASE 1 — ENVIRONMENT, MODELS & CODE HYGIENE (COMPLETE!)
+[x] 1.1 Flatten nested repo path to Project-706-master/ (done by user).
+[x] 1.2 Zip raw .pt model folders (done by user as *.pt.zip).
+[x] 1.3 Repack Survey_model_4.2.1.pt.zip & Survey_v5.pt.zip as valid PyTorch
+        ZIP_STORED .pt files in Project-706-master/data/models/ (stripped outer
+        folder prefix).
+[x] 1.4 Create clean Python 3.12 virtualenv at Project-706-master/.venv.
+[x] 1.5 Install CUDA PyTorch 2.8.0+cu126 & torchvision 0.23.0+cu126.
+[x] 1.6 Install all pinned dependencies + ultralytics>=8.4.46 (installed 8.4.248).
+[x] 1.7 Update requirements.txt (ultralytics>=8.4.46 + CUDA index comment).
+[x] 1.8 Remove hardcoded D:\Awsaf\... paths from app/infra/paths.py,
+        tests/test_registry.py, and tests/test_worker.py (env-configurable).
+[x] 1.9 Add 1280 & 960 to IMAGE_SIZES in app/ui/dialogs/settings_dialog.py.
+[x] 1.10 Add explicit RTDETR loader fallback in app/core/models/registry.py.
+[x] 1.11 Verify CUDA, ORT providers, pytest (19 passed, 4 skipped), and GPU
+         forward pass for both .pt models on RTX 3060 (640px & 1280px).
+[x] 1.12 Export Survey_v5.pt and Survey_model_4.2.1.pt to .onnx in data/models/
+         (imgsz=640, opset=17, simplify=False); verified metadata + CUDA
+         OnnxBackend forward pass + 6-col end-to-end output for Survey_v5.onnx.
+[x] 1.13 Fix deprecated `half=False` warning in
+         app/core/models/backends/torch_backend.py.
+[x] 1.14 Remove unused app/core/sources/video_worker.py (confirmed 0 references).
+[x] 1.15 Add Project-706-master/README.md with setup, run, and test commands.
+[x] 1.16 Generate synthetic sample1.mp4 & sample2.mp4 in data/samples/ and
+         verify scripts/selftest_pipeline.py + main.py --smoke + pytest (21
+         passed; test_worker.py requires >21,000-frame clips).
+
+PHASE 2 — MISSING CORE FEATURES
+[x] 2.1 SQLite schema v3 migration: `detections` table (id, session_id,
+        source_id, frame_index, ts, track_id, class_id, class_name, conf, x1,
+        y1, x2, y2, model_id, worker_pid) + indices.
+[x] 2.2 Non-blocking async batch writer so DB writes never stall FPS.
+[x] 2.3 Wire detection logging into StreamRuntime / AppController + add CSV/JSON
+        export button in UI (detection_panel.py / main_window.py) + pytest tests.
+[x] 2.4 Fernet credential encryption module (using installed cryptography 46.0.2)
+        with safe key storage in data/ (gitignored) + unit tests.
+[x] 2.5 "Add RTSP Camera" dialog + UI listing in source_panel.py (name, URL,
+        username, password, TCP/UDP transport).
+[x] 2.6 RTSP capture + reconnect/backoff loop in StreamRuntime._open_capture().
+[ ] 2.7 Test RTSP with a local MediaMTX or FFmpeg RTSP server with auth
+        (neither ffmpeg nor mediamtx is currently installed on this machine).
+[x] 2.8 Disk I/O & Network I/O polling (psutil.disk_io_counters /
+        net_io_counters deltas: MB/s read/write, Mbps recv/sent) + tiles/plots
+        in app/ui/windows/profiling_window.py.
+[x] 2.9 Clean up shadowed self._bench_frames / self._bench_repeats init attrs in
+        profiling_window.py.
+[x] 2.10 Optional toggle to measure profiler overhead (ON vs OFF for Exp E6).
+
+PHASE 3 — PARALLELISM, ONNX PARITY & DATASET ALIGNMENT
+[x] 3.1 Build scripts/check_parity.py comparing .pt vs .onnx detections (box
+        IoU, class match, confidence drift, latency) and save JSON/MD report.
+[x] 3.2 Design & implement Mode C: Nexus-style dynamic batched GPU inference
+        server process (single model copy in VRAM serving multiple streams via
+        dynamic micro-batching + timeout).
+[x] 3.3 Wire Mode C into AppController, StreamRuntime, DB execution_mode, and
+        ProfilingWindow mode selector + tests.
+[ ] 3.4 Optional: load-aware dynamic CPU worker balancing / queue depth metrics.
+[~] 3.5 Download/inspect Roboflow sadab-nisa/mawa-all, map classes against the
+        13-class taxonomy (remember class 12 = UTILITY), document alignment.
+        (Alignment CLI `scripts/align_dataset.py`, tests, and
+        `data/reports/dataset_alignment.md` done; awaiting local download of
+        raw `sadab-nisa/mawa-all` export to run `--dry-run` & generate split.)
+[ ] 3.6 Evaluate Survey_v5.pt & Survey_model_4.2.1.pt on a single shared
+        held-out test set (including dense Bangladeshi occlusion scenes).
+
+PHASE 4 — EXPERIMENTS (E1–E6), PACKAGING & DEFENSE DELIVERABLES
+[x] 4.1 E1: Core Scaling (1 stream: Isolated 1 core vs Pooled 2, 4, 6 workers
+        on CPU — i5-12400F 6C/12T). [synthetic sample1.mp4 baseline; re-run on real clip]
+[x] 4.2 E2: Multi-Stream Concurrency (1 vs 2 vs 4 streams, isolated vs shared).
+        [synthetic sample1.mp4 baseline; re-run on real clip]
+[x] 4.3 E3: Runtime Comparison (.pt vs .onnx, CPU & CUDA, parity delta).
+        [synthetic sample1.mp4 baseline; re-run on real clip]
+[x] 4.4 E4: Architecture Trade-off (YOLO26x vs RT-DETR-L at 640 & 1280, plus
+        optional lightweight YOLO11n/YOLO26n baseline).
+        [synthetic sample1.mp4 baseline; re-run on real clip]
+[x] 4.5 E5: GPU Batching (N separate GPU processes vs Mode C batched server:
+        aggregate FPS, VRAM saved, p95 latency).
+        [4-stream isolated_gpu OOM vs Mode C 39.21 FPS verified!]
+[x] 4.6 E6: Overhead Isolation (SharedMemory vs Queue pickle; Profiler ON vs OFF).
+[x] 4.7 Export benchmark_runs SQLite table to CSV & generate report figures
+        (matplotlib).
+[x] 4.8 [CHAT #10 ONLY — after E1–E6 & code freeze] Windows launcher / .exe
+        packaging for easy app launch:
+        - Created `launch_app.bat` and `launch_app.ps1` using `.venv`.
+        - Added optional `--onedir` PyInstaller spec (`packaging/vds_onedir.spec`)
+          keeping `data/models/` and `data/samples/` outside the bundle.
+        - Updated `app/infra/paths.py` (`sys.frozen` support) and `main.py`
+          (`multiprocessing.freeze_support()`).
+        - Verified `launch_app.ps1 -CheckOnly`, `launch_app.bat --smoke` (exit 0),
+          and `pytest` (53 passed, 2 skipped).
+[~] 4.9 Capture UI screenshots, live 4-stream demo video, RTSP demo clip.
+        (Offscreen smoke screenshot `data/reports/ui_smoke_main.png` + checklist
+        ready; visible desktop screenshots & real clip video remain.)
+[~] 4.10 Finalize CSE706 report & defense slides with real RTX 3060 + i5-12400F
+         numbers, limitations, and future work (TensorRT / INT8).
+         (`data/reports/demo_and_defense_notes.md` ready; integrate into final
+         `.docx`/slides after optional real-clip re-run.)
+
+================================================================================
+CHANGELOG — CHAT #10 (2026-12-19)
+================================================================================
+CREATED:
+- d:\Coding_projects\706_project\Project-706-master\launch_app.bat
+  Double-click Windows launcher using `.venv` with CLI arg forwarding.
+- d:\Coding_projects\706_project\Project-706-master\launch_app.ps1
+  PowerShell launcher with `-CheckOnly`, `-Smoke`, `-Video`, `-Model`,
+  `-Duration`, `-Screenshot`, and `-Grid`.
+- d:\Coding_projects\706_project\Project-706-master\packaging\vds_onedir.spec
+  Optional `--onedir` PyInstaller spec keeping `data/models/` and `data/samples/`
+  outside the bundle.
+- d:\Coding_projects\706_project\Project-706-master\data\reports\demo_and_defense_notes.md
+  5-minute live demo checklist, screenshot list, E1–E6 defense summary,
+  packaging notes, and limitations/future work.
+- d:\Coding_projects\706_project\Project-706-master\data\reports\ui_smoke_main.png
+  Offscreen smoke test screenshot verifying layout and video frame rendering.
+
+MODIFIED:
+- d:\Coding_projects\706_project\Project-706-master\app\infra\paths.py
+  Added `sys.frozen` / `sys._MEIPASS` handling so `data/` stays external to
+  optional PyInstaller bundles while `light.qss` resolves from the bundle.
+- d:\Coding_projects\706_project\Project-706-master\main.py
+  Added `multiprocessing.freeze_support()` for Windows frozen builds.
+- d:\Coding_projects\706_project\Project-706-master\README.md
+  Added Windows Launcher & Optional `--onedir` Build instructions.
+- d:\Coding_projects\706_project\checklist.txt
+  Marked 4.8 done, 4.9/4.10 in progress, and updated final handoff notes.
+
+================================================================================
+CHANGELOG — CHAT #9 (2026-12-19)
+================================================================================
+CREATED:
+- d:\Coding_projects\706_project\Project-706-master\scripts\run_benchmarks.py
+  Headless E1–E6 benchmark matrix runner (Windows spawn-safe, nvidia-smi VRAM
+  polling, SQLite persistence, CSV export, Markdown report, matplotlib plots).
+- d:\Coding_projects\706_project\Project-706-master\scripts\plot_benchmarks.py
+  Standalone SQLite->CSV exporter and matplotlib figure generator for E1–E6.
+- d:\Coding_projects\706_project\Project-706-master\tests\test_benchmarks.py
+  4 unit tests: BenchmarkRepo.export_csv + config_json, plot generation,
+  run_benchmarks --dry-run, and profiler overhead helper.
+- d:\Coding_projects\706_project\Project-706-master\data\reports\benchmarks\benchmark_runs.csv
+  33 real benchmark runs exported from SQLite `benchmark_runs`.
+- d:\Coding_projects\706_project\Project-706-master\data\reports\benchmarks\benchmark_report.md
+  Markdown summary table of E1–E6 results (flagged synthetic sample1.mp4).
+- d:\Coding_projects\706_project\Project-706-master\data\reports\benchmarks\e1_core_scaling.png .. e6_overhead.png
+  6 matplotlib figures covering E1–E6.
+
+MODIFIED:
+- d:\Coding_projects\706_project\Project-706-master\app\infra\db\repos.py
+  Added `config_json` field to `BenchmarkRun` and `BenchmarkRepo.export_csv()`.
+- d:\Coding_projects\706_project\checklist.txt
+  Updated for Chat #10 handoff and marked 4.1–4.7 complete.
+
+================================================================================
+CHANGELOG — CHAT #8 (2026-12-19) [SUMMARY]
+================================================================================
+- Added `scripts/align_dataset.py`, `tests/test_align_dataset.py`, and
+  `data/reports/dataset_alignment.md` (13-class taxonomy verification with
+  index 12=UTILITY).
+
+================================================================================
+CHANGELOG — CHAT #8 (2026-12-19)
+================================================================================
+CREATED:
+- d:\Coding_projects\706_project\Project-706-master\scripts\align_dataset.py
+  Reusable YOLO-format dataset alignment & label-remapping CLI targeting the
+  canonical 13-class taxonomy (index 12 = UTILITY), with normalization,
+  synonym map, `--override` JSON support, `--dry-run`, `--fail-unmapped`,
+  malformed-line validation, and JSON/Markdown reporting.
+- d:\Coding_projects\706_project\Project-706-master\tests\test_align_dataset.py
+  6 unit tests covering canonical index 12=UTILITY, synonym mapping, overrides,
+  YAML name parsing, label remapping, and end-to-end dry-run/align.
+- d:\Coding_projects\706_project\Project-706-master\data\reports\dataset_alignment.md
+  Verified model metadata/lineage (Survey_v5 RT-DETR-L / Master_dataset_V4Itr4
+  & Survey_model_4.2.1 YOLO26x / Master_Dataset_V26), canonical 13-class table,
+  Roboflow `mawa-all` variant synonym notes, ambiguity checklist, CLI usage,
+  and shared held-out `ultralytics` evaluation commands.
+
+MODIFIED:
+- d:\Coding_projects\706_project\checklist.txt
+  Updated for Chat #9 handoff and marked 3.5 in progress (toolkit ready).
+
+================================================================================
+CHANGELOG — CHAT #7 (2026-12-19) [SUMMARY]
+================================================================================
+- Implemented Mode C dynamic GPU batched inference server (`batch_server.py`,
+  `BatchedExecutor`, `execution_mode="batched"`, `batch_max_size=8`,
+  `batch_wait_ms=15.0`, UI selector `"Batched GPU (Mode C)"`) + 6 tests in
+  `tests/test_batch_server.py`.
+
+================================================================================
+CHANGELOG — CHAT #7 (2026-12-19)
+================================================================================
+CREATED:
+- d:\Coding_projects\706_project\Project-706-master\app\core\runtime\batch_server.py
+  Mode C dynamic GPU batched inference server (`collect_micro_batch`,
+  `batched_server_main`, Windows spawn-safe `BatchedServerHandle` with
+  pre-allocated client response queues).
+- d:\Coding_projects\706_project\Project-706-master\tests\test_batch_server.py
+  6 unit tests: batch fill, timeout, stop sentinel, `BatchedExecutor` submit/poll/
+  close, `ConfigStore` batched persistence, `BatchedServerHandle` client slots.
+
+MODIFIED:
+- d:\Coding_projects\706_project\Project-706-master\app\core\runtime\executor.py
+  Added `BatchedExecutor` (`kind="batched"`).
+- d:\Coding_projects\706_project\Project-706-master\app\infra\config.py
+  Allowed `execution_mode="batched"`; added `batch_max_size=8`, `batch_wait_ms=15.0`.
+- d:\Coding_projects\706_project\Project-706-master\app\core\runtime\stream_process.py
+  Added `batch_channels`, Mode C executor path, drain/switch support, and
+  `batch_size` / `queue_wait_ms` telemetry fields.
+- d:\Coding_projects\706_project\Project-706-master\app\core\runtime\session.py
+  Forwarded optional `batch_channels` to `stream_main`.
+- d:\Coding_projects\706_project\Project-706-master\app\controllers\app_controller.py
+  Added lazy `BatchedServerHandle` lifecycle, client slot acquisition/release,
+  and Mode C support in stream start, execution switching, and benchmarks.
+- d:\Coding_projects\706_project\Project-706-master\app\ui\windows\profiling_window.py
+  Added `"Batched GPU (Mode C)"` to `_exec_mode` and `_bench_mode` selectors and
+  updated footer documentation.
+- d:\Coding_projects\706_project\Project-706-master\tests\test_dashboard.py
+  Updated mode selector assertions to expect 3 modes including `"batched"`.
+- d:\Coding_projects\706_project\checklist.txt
+  Updated for Chat #8 handoff and marked 3.2–3.3 complete.
+
+================================================================================
+CHANGELOG — CHAT #6 (2026-12-19) [SUMMARY]
+================================================================================
+- Added `scripts/check_parity.py`, `data/reports/parity_report.{json,md}`,
+  `tests/test_onnx_parity.py`; fixed RT-DETR `normalized_cxcywh` + direct resize
+  handling in `app/core/models/backends/onnx_backend.py`.
+
+================================================================================
+CHANGELOG — CHAT #6 (2026-12-19)
+================================================================================
+CREATED:
+- d:\Coding_projects\706_project\Project-706-master\scripts\check_parity.py
+  Headless .pt vs .onnx parity checker (greedy IoU matching, class agreement,
+  confidence drift, latency/FPS, raw ONNX format inspection, JSON/MD report).
+- d:\Coding_projects\706_project\Project-706-master\data\reports\parity_report.json
+  Parity metrics for Survey_v5 and Survey_model_4.2.1 on CUDA & CPU.
+- d:\Coding_projects\706_project\Project-706-master\data\reports\parity_report.md
+  Markdown summary of the parity report.
+- d:\Coding_projects\706_project\Project-706-master\tests\test_onnx_parity.py
+  4 unit tests: RT-DETR direct resize, normalized cxcywh decoding, YOLO end2end
+  pixel xyxy decoding, and parity IoU/matching logic.
+
+MODIFIED:
+- d:\Coding_projects\706_project\Project-706-master\app\core\models\backends\onnx_backend.py
+  Detected RT-DETR models via ONNX `custom_metadata_map` (`head`/`description`),
+  switched RT-DETR preprocessing to direct resize (no letterbox), and decoded
+  `(1, 300, 6)` RTDETRDecoder outputs as normalized `[cx, cy, w, h, score, cls]`.
+- d:\Coding_projects\706_project\checklist.txt
+  Updated for Chat #7 handoff and marked 3.1 complete.
+
+================================================================================
+CHANGELOG — CHAT #5 (2026-12-19) [SUMMARY]
+================================================================================
+- Added `_IoRateProbe` disk/net MB/s & Mbps tracking, `DISK R / W`, `NET R / S`,
+  and `PROFILER` tiles, dual live plots, `Telemetry ON/OFF` toggle, and removed
+  shadowed `_bench_frames`/`_bench_repeats` init attrs in `profiling_window.py`.
+
+================================================================================
+CHANGELOG — CHAT #5 (2026-12-19)
+================================================================================
+MODIFIED:
+- d:\Coding_projects\706_project\Project-706-master\app\ui\windows\profiling_window.py
+  Added `_IoRateProbe` (psutil disk/net delta rates in MB/s and Mbps with reset
+  handling), `DISK R / W`, `NET R / S`, and `PROFILER` tiles, `_make_dual_plot()`
+  for live disk and network plots, `Telemetry ON/OFF` toggle (`set_profiler_enabled()`),
+  and removed shadowed `self._bench_frames` / `self._bench_repeats` init attrs.
+- d:\Coding_projects\706_project\Project-706-master\tests\test_dashboard.py
+  Added `test_io_rate_probe_deltas` and `test_profiling_window_io_and_toggle`.
+- d:\Coding_projects\706_project\checklist.txt
+  Updated for Chat #6 handoff and marked 2.8–2.10 complete.
+
+================================================================================
+CHANGELOG — CHAT #4 (2026-12-19) [SUMMARY]
+================================================================================
+- Added `app/infra/security.py` (Fernet key & RTSP URL helpers),
+  `app/ui/dialogs/rtsp_dialog.py`, `tests/test_rtsp.py`; wired encrypted RTSP
+  storage, UI, and exponential backoff reconnect in `stream_process.py`.
+
+================================================================================
+CHANGELOG — CHAT #4 (2026-12-19)
+================================================================================
+CREATED:
+- d:\Coding_projects\706_project\Project-706-master\app\infra\security.py
+  Fernet key management (`data/secret.key`), encrypt/decrypt helpers, RTSP URL
+  validation, credential injection, password redaction, and OpenCV FFmpeg options.
+- d:\Coding_projects\706_project\Project-706-master\app\ui\dialogs\rtsp_dialog.py
+  "Add RTSP Camera" dialog (name, URL, username, password + show toggle, TCP/UDP).
+- d:\Coding_projects\706_project\Project-706-master\tests\test_rtsp.py
+  7 pytest unit tests: Fernet roundtrip & key persistence, wrong/missing key,
+  URL validation, credential injection & redaction, transport options,
+  encrypted DB storage, and StreamRuntime._reconnect_rtsp().
+
+MODIFIED:
+- d:\Coding_projects\706_project\Project-706-master\app\infra\db\repos.py
+  Added `SourcesRepo.add_rtsp()` and `SourcesRepo.get_password_enc()`.
+- d:\Coding_projects\706_project\Project-706-master\app\ui\panels\source_panel.py
+  Added `+ RTSP` button, `add_rtsp_requested` signal, `[RTSP]` prefix, redacted
+  URL + transport tooltip, and updated panel hint text.
+- d:\Coding_projects\706_project\Project-706-master\app\core\runtime\stream_process.py
+  Added RTSP capture (`OPENCV_FFMPEG_CAPTURE_OPTIONS`, `CAP_PROP_BUFFERSIZE=1`),
+  exponential backoff `_reconnect_rtsp()`, redacted URL logging, disabled seek/loop.
+- d:\Coding_projects\706_project\Project-706-master\app\controllers\app_controller.py
+  Added `add_rtsp()` and enabled `start_stream()` for `kind == "rtsp"` with
+  on-the-fly credential decryption into the ephemeral worker payload.
+- d:\Coding_projects\706_project\Project-706-master\app\ui\windows\main_window.py
+  Wired `File > Add RTSP Camera` and `source_panel.add_rtsp_requested` to `_add_rtsp()`.
+- d:\Coding_projects\706_project\checklist.txt
+  Updated for Chat #5 handoff and marked 2.4–2.6 complete.
+
+================================================================================
+CHANGELOG — CHAT #3 (2026-12-19) [SUMMARY]
+================================================================================
+- Schema v3 `detections` table + 4 indices, `DetectionsRepo`, `AsyncDetectionWriter`,
+  Export CSV/JSON UI in `DetectionPanel` & `MainWindow`, `tests/test_detections.py`.
+
+================================================================================
+CHANGELOG — CHAT #3 (2026-12-19)
+================================================================================
+CREATED:
+- d:\Coding_projects\706_project\Project-706-master\app\infra\db\detection_writer.py
+  Non-blocking AsyncDetectionWriter (bounded queue, background batching thread,
+  flush/close, written/dropped counters).
+- d:\Coding_projects\706_project\Project-706-master\tests\test_detections.py
+  5 pytest unit tests: schema v3 fresh & v2->v3 upgrade, batch/flush, close
+  drain, CSV/JSON export & session deletion.
+
+MODIFIED:
+- d:\Coding_projects\706_project\Project-706-master\app\infra\db\schema.py
+  Bumped SCHEMA_VERSION to 3; added `detections` table + 4 indices.
+- d:\Coding_projects\706_project\Project-706-master\app\infra\db\repos.py
+  Added `DETECTION_COLUMNS`, `DetectionRow`, `DetectionsRepo` (batch insert,
+  query, session listing, delete, CSV/JSON export).
+- d:\Coding_projects\706_project\Project-706-master\app\core\runtime\stream_process.py
+  Added `model_id` to `_stats()` and benchmark payload.
+- d:\Coding_projects\706_project\Project-706-master\app\controllers\app_controller.py
+  Wired `detections_repo`, `detection_writer`, per-stream `session_id`,
+  non-blocking frame enqueueing, `active_session_id()`, `detection_count()`,
+  `export_detections()`, and writer close on shutdown.
+- d:\Coding_projects\706_project\Project-706-master\app\ui\panels\detection_panel.py
+  Added `Export CSV` and `Export JSON` buttons + `export_requested` signal.
+- d:\Coding_projects\706_project\Project-706-master\app\ui\windows\main_window.py
+  Wired `export_requested` to `_export_detections()` save dialog + status msg.
+- d:\Coding_projects\706_project\checklist.txt
+  Updated for Chat #4 handoff, marked 2.1–2.3 done, added deferred Phase 4
+  Windows launcher / .exe packaging task (Chat #10).
+
+================================================================================
+CHANGELOG — CHAT #2 (2026-12-19) [SUMMARY]
+================================================================================
+- Exported Survey_v5.onnx (128.58 MB, (1,300,6)) & Survey_model_4.2.1.onnx
+  (222.89 MB, (1,17,8400)), verified CUDAExecutionProvider on both.
+- Removed deprecated `half=False` in torch_backend.py; removed unused
+  app/core/sources/video_worker.py; added README.md; generated synthetic
+  sample1.mp4 & sample2.mp4.
+
+================================================================================
+CHANGELOG — CHAT #1 (2026-12-19) [SUMMARY]
+================================================================================
+- Repacked Survey_model_4.2.1.pt & Survey_v5.pt (stripped outer prefix, ZIP_STORED).
+- Created Python 3.12 .venv with CUDA PyTorch 2.8.0+cu126, ultralytics 8.4.248,
+  onnxruntime-gpu 1.23.2, PyQt5 5.15.11, cryptography 46.0.2, pytest 9.2.0.
+- Updated requirements.txt, app/infra/paths.py, app/core/models/registry.py,
+  app/ui/dialogs/settings_dialog.py, tests/test_registry.py, tests/test_worker.py.
+
+================================================================================
+SUGGESTIONS & WATCH-OUTS
+================================================================================
+1. REAL TRAFFIC VIDEOS NEEDED: Place 2–4 real Bangladeshi traffic .mp4 clips in
+   data/samples/ for real detections, tracking, and E1–E6 benchmarks. Note that
+   tests/test_worker.py hardcodes start_frame=20000 and seek(21000), so it needs
+   either long clips or a test update to run against short clips.
+2. ONNX FORMAT PARITY: Survey_v5.onnx outputs (1, 300, 6) matching OnnxBackend's
+   end-to-end branch. In Chat #6 (check_parity.py), verify on real traffic
+   frames that the coordinate convention ([x1,y1,x2,y2] pixel vs normalized) and
+   confidence/class match Survey_v5.pt exactly.
+3. DISK SPACE: D: has 12.74 GB free after ONNX exports (~351 MB added). Keep
+   large raw frame dumps off D:.
+4. RAM HEADROOM: Total RAM is 15.84 GB — close heavy browsers/emulators before
+   running E1–E6 benchmarks or multi-worker PoolExecutor tests.
+5. 13-CLASS NOTE: 0 AUTO_RICKSHAW, 1 BICYCLE, 2 CAR, 3 CYCLE_RICKSHAW,
+   4 HEAVY_TRUCK, 5 LARGE_BUS, 6 MEDIUM_TRUCK, 7 MICROBUS, 8 MINI_BUS,
+   9 MOTORCYCLE, 10 PUSH_CART, 11 SMALL_TRUCK, 12 UTILITY.

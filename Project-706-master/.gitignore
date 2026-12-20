@@ -1,0 +1,66 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.eggs/
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+env/
+ENV/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# IDE / OS
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Application data and logs
+data/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.log
+
+# Model weights
+*.pt
+*.pth
+*.onnx
+*.engine
+*.trt
+*.ckpt
+*.safetensors
+
+# Media files
+*.mp4
+*.avi
+*.mkv
+*.mov
+*.m4v
+*.wmv
+*.flv
+*.ts
+*.mpg
+*.mpeg
+
+# Screenshots and temporary exports
+*.png
+*.jpg
+*.jpeg
+!app/**/*.png
+!app/**/*.jpg
+!app/**/*.jpeg

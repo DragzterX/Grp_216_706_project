@@ -1,0 +1,22 @@
+# Note: On Windows with an NVIDIA GPU, install CUDA PyTorch first:
+#   pip install torch==2.8.0 torchvision==0.23.0 --index-url https://download.pytorch.org/whl/cu126
+# Then install the remaining packages below.
+
+PyQt5==5.15.11
+pyqtgraph==0.14.0
+opencv-python==4.13.0.92
+numpy==2.2.6
+ultralytics>=8.4.46
+torch==2.8.0
+torchvision==0.23.0
+onnx==1.20.0
+onnxruntime-gpu==1.23.2
+supervision==0.26.1
+lapx==0.6.2
+psutil==7.1.0
+nvidia-ml-py==13.615.71
+py-cpuinfo==9.0.0
+cryptography==46.0.2
+
+# development
+pytest>=8.0
