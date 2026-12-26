@@ -1,0 +1,64 @@
+{
+  "random_seed": 42,
+  "num_feeds": 4,
+  "frame_stride": 3,
+  "model_name": "yolo26x",
+  "model_format": "pt",
+  "img_size": 640,
+  "conf_thresh": 0.25,
+  "counting_mode": "frame_level_detections",
+  "feeds": [
+    {
+      "feed_id": 0,
+      "camera_label": "CAM_0 (part1)",
+      "filename": "09.00.00-10.00.00_part1.mp4",
+      "path": "D:\\Coding_projects\\706_project\\New_approach\\706_videos\\09.00.00-10.00.00_part1.mp4",
+      "width": 2688,
+      "height": 1664,
+      "resolution": "2688x1664",
+      "fps": 24.932,
+      "frame_count": 14959,
+      "duration_min": 10.0,
+      "size_mb": 187.3
+    },
+    {
+      "feed_id": 1,
+      "camera_label": "CAM_1 (part2)",
+      "filename": "09.00.00-10.00.00_part2.mp4",
+      "path": "D:\\Coding_projects\\706_project\\New_approach\\706_videos\\09.00.00-10.00.00_part2.mp4",
+      "width": 2688,
+      "height": 1664,
+      "resolution": "2688x1664",
+      "fps": 24.923,
+      "frame_count": 14951,
+      "duration_min": 10.0,
+      "size_mb": 187.2
+    },
+    {
+      "feed_id": 2,
+      "camera_label": "CAM_2 (part3)",
+      "filename": "09.00.00-10.00.00_part3.mp4",
+      "path": "D:\\Coding_projects\\706_project\\New_approach\\706_videos\\09.00.00-10.00.00_part3.mp4",
+      "width": 2688,
+      "height": 1664,
+      "resolution": "2688x1664",
+      "fps": 24.92,
+      "frame_count": 14946,
+      "duration_min": 10.0,
+      "size_mb": 187.2
+    },
+    {
+      "feed_id": 3,
+      "camera_label": "CAM_3 (part5)",
+      "filename": "09.00.00-10.00.00_part5.mp4",
+      "path": "D:\\Coding_projects\\706_project\\New_approach\\706_videos\\09.00.00-10.00.00_part5.mp4",
+      "width": 2688,
+      "height": 1664,
+      "resolution": "2688x1664",
+      "fps": 24.917,
+      "frame_count": 14937,
+      "duration_min": 9.99,
+      "size_mb": 187.2
+    }
+  ]
+}

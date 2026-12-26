@@ -1,0 +1,5 @@
+configuration,scope,model,agg_fps,per_feed_fps,speedup_vs_cpu1,peak_ram_mb,peak_vram_mb,avg_cpu_pct,avg_gpu_pct
+CPU Baseline (k=1),Inference-isolated (cached 640×640),yolo26x.pt,0.509,0.127,1.0,2333.2,0.0,26.4,0.0
+"CPU Best (k=6, physical)",Inference-isolated (cached 640×640),yolo26x.pt,2.418,0.605,4.75,9336.1,0.0,63.15,0.0
+"GPU Best (FP16, bs=8)",Inference-isolated (cached 640×640),yolo26x.pt,55.73,13.93,109.49,2285.9,902.5,31.57,96.06
+"CPU+GPU Hybrid Best (k=6, FP16)",End-to-end (live decode+prep+infer+post),yolo26x.pt,26.48,6.62,52.02,6329.2,413.3,41.27,39.04
